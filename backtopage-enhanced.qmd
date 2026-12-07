@@ -1,0 +1,57 @@
+AFFECT /qt/qml/xofm/libs/system/qml/StatusIndicatorNotification.qml
+    TRAVERSE ArkControls.NotificationBar
+        LOCATE AFTER ArkControls.NotificationBar.Button
+        INSERT {
+            ArkControls.NotificationBar.Divider {
+                id: notificationCloseDivider
+                objectName: "closeDivider"
+                type: root.type
+                visible: notificationCloseButton.visible
+            }
+
+            ArkControls.NotificationBar.Button {
+                id: notificationCloseButton
+                objectName: "closeButton"
+                type: root.type
+                iconSource: "qrc:/ark/icons/x_medium"
+                focusPolicy: Qt.NoFocus
+                visible: !!root.notification?.onClose
+                onClicked: {
+                    if (root.notification?.onClose) {
+                        root.notification.onClose();
+                    }
+                    root.dismissed();
+                }
+            }
+        }
+    END TRAVERSE
+END AFFECT
+
+AFFECT /qml/device/view/documentview/DocumentView.qml
+    TRAVERSE FocusScope
+        TRAVERSE DeviceSceneView
+            REPLACE onDisplayLinkNotification WITH {
+                onDisplayLinkNotification: (linkedPage, currPage) => {
+                    root.showNotification({
+                                              message: qsTr("Page %1 of %2").arg(linkedPage + 1).arg(root.pageCount),
+                                              action: qsTr("Back to page %1").arg(currPage + 1),
+                                              onClicked: () => {
+                                                  if (root.currentPage !== currPage) {
+                                                      root.openPage(currPage, DocumentView.ScrollPosition.SaveAndRestore);
+                                                  }
+                                                  messageTimer.stop();
+                                                  notificationBar.showWithoutTimeout = false;
+                                              },
+                                              onClose: () => {
+                                                  messageTimer.stop();
+                                                  notificationBar.showWithoutTimeout = false;
+                                              },
+                                              type: ArkTokens.NotificationBar.secondary
+                                          },
+                                          0,
+                                          true);
+                }
+            }
+        END TRAVERSE
+    END TRAVERSE
+END AFFECT
